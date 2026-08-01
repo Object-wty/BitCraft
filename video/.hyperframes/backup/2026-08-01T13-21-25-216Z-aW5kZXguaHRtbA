@@ -1,0 +1,259 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+  <head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=1920, height=1080">
+    <script src="https://cdn.jsdelivr.net/npm/gsap@3.14.2/dist/gsap.min.js"></script>
+    <style>
+      @font-face { font-family: "Cascadia Mono"; src: local("Cascadia Mono"); }
+      @font-face { font-family: "Microsoft YaHei"; src: local("Microsoft YaHei"); }
+      * { box-sizing: border-box; }
+      html, body { width: 1920px; height: 1080px; margin: 0; overflow: hidden; background: #080b0f; }
+      body { color: #c8d0c4; font-family: "Cascadia Mono", "Microsoft YaHei", monospace; }
+      .clip { overflow: hidden; }
+      .scene { position: absolute; inset: 0; width: 100%; height: 100%; padding: 106px 144px; background-color: #080b0f; }
+      .scene::before { content: ""; position: absolute; inset: 0; pointer-events: none; opacity: .15; background: repeating-linear-gradient(0deg, rgba(131,167,125,.26) 0 1px, rgba(8,11,15,0) 1px 5px); }
+      .scene-inner { position: relative; z-index: 2; display: flex; flex-direction: column; width: 100%; height: 100%; gap: 26px; }
+      .eyebrow { color: #83a77d; font: 800 20px/1 "Cascadia Mono", monospace; letter-spacing: .16em; }
+      .scene-title { max-width: 1180px; color: #f0d9a5; font: 900 72px/.98 "Cascadia Mono", "Microsoft YaHei", monospace; letter-spacing: -.045em; }
+      .scene-subtitle { max-width: 1050px; color: #b4c0b2; font: 400 28px/1.55 "Microsoft YaHei", sans-serif; letter-spacing: .06em; }
+      .rule { width: 250px; height: 3px; background: #d6a149; transform-origin: left center; }
+      .corner { position: absolute; right: 144px; top: 112px; display: grid; gap: 8px; color: #83a77d; font: 700 16px/1.4 "Cascadia Mono", monospace; letter-spacing: .1em; text-align: right; }
+      .scene-mark { position: absolute; right: 144px; bottom: 102px; color: #83a77d; font: 800 16px/1 "Cascadia Mono", monospace; letter-spacing: .16em; }
+      .micro-label { color: #9ba99a; font: 700 16px/1.3 "Cascadia Mono", monospace; letter-spacing: .1em; }
+      .hero-scene { justify-content: center; padding-top: 100px; }
+      .hero-scene .scene-inner { justify-content: center; }
+      .hero-title { max-width: 1350px; color: #f0d9a5; font: 900 122px/.9 "Cascadia Mono", "Microsoft YaHei", monospace; letter-spacing: -.06em; }
+      .hero-line { display: flex; align-items: center; gap: 20px; margin-top: 10px; }
+      .lamp { width: 45px; height: 45px; border: 3px solid #536956; background: #101812; }
+      .lamp.on { border-color: #d6a149; background: #e2b357; box-shadow: 0 0 30px rgba(214,161,73,.75); }
+      .pulse-rail { width: 610px; height: 10px; position: relative; border: 2px solid #536956; background: #101812; }
+      .pulse { position: absolute; top: 1px; left: 0; width: 86px; height: 4px; background: #d6a149; box-shadow: 0 0 16px rgba(214,161,73,.7); }
+      .hero-bits { color: #d6a149; font: 900 62px/1 "Cascadia Mono", monospace; letter-spacing: .16em; }
+      .chapter-scene { justify-content: center; }
+      .chapter-scene .scene-inner { justify-content: center; }
+      .chapter-grid { display: grid; grid-template-columns: repeat(3, 1fr); gap: 14px; width: 100%; max-width: 1530px; }
+      .chapter-grid.four { grid-template-columns: repeat(4, 1fr); }
+      .chapter-card { min-height: 184px; display: grid; align-content: center; gap: 12px; padding: 20px 22px; border: 2px solid #445746; background: #101812; box-shadow: 6px 6px 0 #050706; }
+      .chapter-card .number { color: #d6a149; font: 900 20px/1 "Cascadia Mono", monospace; letter-spacing: .1em; }
+      .chapter-card strong { color: #e1d7bd; font: 800 25px/1.18 "Microsoft YaHei", sans-serif; }
+      .chapter-card small { color: #9ba99a; font: 600 16px/1.4 "Microsoft YaHei", sans-serif; }
+      .chapter-card.active { border-color: #d6a149; box-shadow: 6px 6px 0 #60471f, inset 0 0 0 2px #d6a149; }
+      .chapter-card.green { border-color: #638360; }
+      .chapter-card.green .number { color: #83a77d; }
+      .flow-strip { display: flex; align-items: center; gap: 15px; width: 100%; max-width: 1530px; color: #83a77d; font: 800 18px/1 "Cascadia Mono", monospace; letter-spacing: .08em; }
+      .flow-strip i { flex: 1; height: 2px; background: #3d523e; font-style: normal; }
+      .symbol-panel { display: grid; grid-template-columns: 1fr 1.2fr 1fr; align-items: center; gap: 24px; width: 100%; max-width: 1250px; }
+      .bit-column { display: grid; gap: 12px; }
+      .bit-toggle { display: flex; align-items: center; justify-content: space-between; padding: 13px 18px; border: 2px solid #526951; color: #83a77d; background: #101812; font: 900 21px/1 "Cascadia Mono", monospace; }
+      .bit-toggle.on { color: #1b1407; border-color: #d6a149; background: #d6a149; }
+      .gate-symbol { position: relative; display: grid; place-items: center; height: 170px; border: 3px solid #83a77d; background: #101812; color: #c8d0c4; font: 900 30px/1 "Cascadia Mono", monospace; }
+      .gate-symbol::before, .gate-symbol::after { content: ""; position: absolute; left: -45px; width: 45px; height: 3px; background: #83a77d; }
+      .gate-symbol::before { top: 52px; } .gate-symbol::after { top: 116px; }
+      .result-lamp { display: grid; place-items: center; height: 94px; border: 3px solid #d6a149; color: #d6a149; background: #18150d; font: 900 30px/1 "Cascadia Mono", monospace; }
+      .result-lamp::before { content: ""; position: absolute; width: 45px; height: 3px; margin-left: -226px; background: #d6a149; }
+      .memory-panel { display: grid; grid-template-columns: 1.25fr .75fr; gap: 20px; width: 100%; max-width: 1350px; }
+      .memory-grid { display: grid; grid-template-columns: repeat(8, 1fr); gap: 8px; padding: 18px; border: 2px solid #536956; background: #101812; }
+      .memory-cell { display: grid; place-items: center; min-height: 76px; border: 2px solid #445746; color: #83a77d; font: 900 22px/1 "Cascadia Mono", monospace; }
+      .memory-cell.lit { color: #1b1407; border-color: #d6a149; background: #d6a149; }
+      .clock-box { display: grid; place-items: center; gap: 18px; padding: 26px; border: 2px solid #d6a149; background: #18150d; color: #d6a149; }
+      .clock-box strong { font: 900 46px/1 "Cascadia Mono", monospace; }
+      .clock-box small { color: #c8d0c4; font: 700 18px/1.4 "Microsoft YaHei", sans-serif; text-align: center; }
+      .bus-panel { display: grid; gap: 15px; width: 100%; max-width: 1420px; }
+      .bus-row { display: grid; grid-template-columns: 220px 1fr 250px; align-items: center; gap: 20px; padding: 18px 22px; border: 2px solid #536956; background: #101812; }
+      .bus-row span { color: #83a77d; font: 900 22px/1 "Cascadia Mono", monospace; }
+      .bus-row .wires { display: grid; grid-template-columns: repeat(8, 1fr); gap: 8px; }
+      .wire { height: 8px; background: #536956; }
+      .wire.hot { background: #d6a149; box-shadow: 0 0 14px rgba(214,161,73,.6); }
+      .bus-row b { color: #c8d0c4; font: 800 24px/1 "Cascadia Mono", monospace; text-align: right; }
+      .cpu-chassis { width: 100%; max-width: 1450px; padding: 28px; border: 3px solid #536956; background: #101812; box-shadow: 12px 12px 0 #050706; }
+      .chassis-head { display: flex; justify-content: space-between; padding-bottom: 18px; border-bottom: 2px solid #344938; color: #83a77d; font: 800 19px/1 "Cascadia Mono", monospace; letter-spacing: .1em; }
+      .cpu-modules { display: grid; grid-template-columns: repeat(5, 1fr); gap: 12px; padding-top: 22px; }
+      .cpu-module { min-height: 102px; display: grid; align-content: center; gap: 10px; padding: 15px; border: 2px solid #445746; color: #c8d0c4; font: 900 21px/1 "Cascadia Mono", monospace; }
+      .cpu-module small { color: #83a77d; font: 700 14px/1 "Cascadia Mono", monospace; }
+      .cpu-module.active { border-color: #d6a149; background: #18150d; box-shadow: inset 0 0 0 2px #d6a149; }
+      .final-line { color: #f0d9a5; font: 900 54px/.95 "Cascadia Mono", "Microsoft YaHei", monospace; letter-spacing: -.04em; }
+      .final-copy { color: #83a77d; font: 700 25px/1.45 "Microsoft YaHei", sans-serif; letter-spacing: .08em; }
+      .transition-bar { position: absolute; inset: 0 auto 0 -22%; z-index: 10; width: 22%; background: #162018; border-right: 3px solid #5c7d5c; box-shadow: 0 0 28px rgba(92,125,92,.28); pointer-events: none; }
+      .transition-bar::after { content: ""; position: absolute; inset: 0; background: repeating-linear-gradient(0deg, rgba(131,167,125,.12) 0 2px, rgba(22,32,24,0) 2px 8px); }
+    </style>
+  </head>
+  <body>
+    <div data-hf-id="hf-wt72" id="root" data-composition-id="main" data-start="0" data-duration="28.6" data-width="1920" data-height="1080">
+      <div data-hf-id="hf-cluw" id="scene-hero" class="scene clip hero-scene" data-start="0" data-duration="4.7" data-track-index="1" data-layout-allow-overlap="">
+        <div data-hf-id="hf-97sb" class="scene-inner">
+          <div data-hf-id="hf-ko56" class="eyebrow">BITCRAFT // COMPUTER LABORATORY</div>
+          <div data-hf-id="hf-a46i" class="rule"></div>
+          <div data-hf-id="hf-1qiv" class="hero-title">从一束光，走到一台 CPU</div>
+          <div data-hf-id="hf-rztv" class="scene-subtitle">一个由 Vue 打造的章节式计算机原理实验，把抽象的硬件变成可以操作、可以看见的信号。</div>
+          <div data-hf-id="hf-mxan" class="hero-line"><div data-hf-id="hf-oc5c" class="lamp on" id="hero-lamp-a"></div><div data-hf-id="hf-nlwc" class="pulse-rail"><div data-hf-id="hf-24ih" class="pulse" id="hero-pulse"></div></div><div data-hf-id="hf-ngzy" class="lamp" id="hero-lamp-b"></div></div>
+          <div data-hf-id="hf-7fx8" class="hero-bits">LIGHT → 0 / 1 → MACHINE</div>
+        </div>
+        <div data-hf-id="hf-hl3r" class="corner"><span data-hf-id="hf-h9eu">14 CHAPTERS</span><span data-hf-id="hf-vrmp">ONE CONTINUOUS PATH</span></div>
+        <div data-hf-id="hf-zepb" class="scene-mark">PROJECT INTRO / 01</div>
+      </div>
+
+      <div data-hf-id="hf-qi1b" id="scene-signal" class="scene clip chapter-scene" data-start="4.38" data-duration="5.8" data-track-index="2" data-layout-allow-overlap="">
+        <div data-hf-id="hf-skgb" class="scene-inner">
+          <div data-hf-id="hf-2w55" class="eyebrow">01 — 03 · SIGNAL BECOMES NUMBER</div>
+          <div data-hf-id="hf-ya9a" class="rule"></div>
+          <div data-hf-id="hf-3f37" class="scene-title">先让机器理解信息</div>
+          <div data-hf-id="hf-20fv" class="scene-subtitle">从亮灭、摩尔斯和继电器开始，直到开关状态拥有了数字意义。</div>
+          <div data-hf-id="hf-a9kg" class="chapter-grid">
+            <div data-hf-id="hf-5vm2" class="chapter-card"><span data-hf-id="hf-6y78" class="number">01 / SIGNAL</span><strong data-hf-id="hf-96ql">手电筒通信</strong><small data-hf-id="hf-4jjt">亮灭承载信息 · 摩尔斯时序</small></div>
+            <div data-hf-id="hf-9z4e" class="chapter-card"><span data-hf-id="hf-cxzc" class="number">02 / RELAY</span><strong data-hf-id="hf-8tk0">电报机与继电器</strong><small data-hf-id="hf-f7ui">声音、中继与实时译文</small></div>
+            <div data-hf-id="hf-6nv8" class="chapter-card active"><span data-hf-id="hf-renz" class="number">03 / NUMBER</span><strong data-hf-id="hf-4e6n">十进制与二进制</strong><small data-hf-id="hf-hg9k">开关、位权和进位</small></div>
+          </div>
+          <div data-hf-id="hf-fd0t" class="flow-strip"><span data-hf-id="hf-25ul">亮</span><i data-hf-id="hf-wt6k"></i><span data-hf-id="hf-xtwk">灭</span><i data-hf-id="hf-zeb8"></i><span data-hf-id="hf-v1b0">状态</span><i data-hf-id="hf-y7e5"></i><span data-hf-id="hf-zzr0">数字</span></div>
+        </div>
+        <div data-hf-id="hf-nxuf" class="corner"><span data-hf-id="hf-9jy9">INFORMATION</span><span data-hf-id="hf-6b24">ENCODING</span></div>
+        <div data-hf-id="hf-z0ea" class="scene-mark">PROJECT INTRO / 02</div>
+      </div>
+
+      <div data-hf-id="hf-p9vm" id="scene-logic" class="scene clip chapter-scene" data-start="9.83" data-duration="5.9" data-track-index="3" data-layout-allow-overlap="">
+        <div data-hf-id="hf-s65a" class="scene-inner">
+          <div data-hf-id="hf-uveo" class="eyebrow">04 — 06 · RULES BECOME CIRCUITS</div>
+          <div data-hf-id="hf-yokb" class="rule"></div>
+          <div data-hf-id="hf-e0qq" class="scene-title">再让电路学会判断与计算</div>
+          <div data-hf-id="hf-vqry" class="scene-subtitle">先看灯泡和开关，再进入逻辑符号、异或、半加器、全加器和借位链。</div>
+          <div data-hf-id="hf-14nc" class="chapter-grid">
+            <div data-hf-id="hf-zrmv" class="chapter-card green"><span data-hf-id="hf-elwx" class="number">04 / LOGIC</span><strong data-hf-id="hf-bdny">与门、或门与逻辑符号</strong><small data-hf-id="hf-w6ca">电流路径 → 逻辑规则</small></div>
+            <div data-hf-id="hf-rkoc" class="chapter-card active"><span data-hf-id="hf-lmnj" class="number">05 / ADD</span><strong data-hf-id="hf-gpuw">二进制加法器</strong><small data-hf-id="hf-4tpe">异或 → 半加器 → 全加器</small></div>
+            <div data-hf-id="hf-adff" class="chapter-card"><span data-hf-id="hf-9arn" class="number">06 / SUBTRACT</span><strong data-hf-id="hf-ly6l">二进制减法器</strong><small data-hf-id="hf-tlhi">借位链逐位传播</small></div>
+          </div>
+          <div data-hf-id="hf-a8ch" class="symbol-panel"><div data-hf-id="hf-5x60" class="bit-column"><div data-hf-id="hf-kdmt" class="bit-toggle on"><span data-hf-id="hf-ms68">A</span><b data-hf-id="hf-t4n0">1</b></div><div data-hf-id="hf-9lcu" class="bit-toggle"><span data-hf-id="hf-ll95">B</span><b data-hf-id="hf-sqbz">0</b></div></div><div data-hf-id="hf-058b" class="gate-symbol">XOR + AND</div><div data-hf-id="hf-eirs" class="result-lamp">S · CO</div></div>
+        </div>
+        <div data-hf-id="hf-njje" class="corner"><span data-hf-id="hf-r12l">LOGIC</span><span data-hf-id="hf-5n7h">ARITHMETIC</span></div>
+        <div data-hf-id="hf-ym39" class="scene-mark">PROJECT INTRO / 03</div>
+      </div>
+
+      <div data-hf-id="hf-r57x" id="scene-memory" class="scene clip chapter-scene" data-start="15.42" data-duration="6.7" data-track-index="4" data-layout-allow-overlap="">
+        <div data-hf-id="hf-rru9" class="scene-inner">
+          <div data-hf-id="hf-b4xu" class="eyebrow">07 — 10 · STATE BECOMES MEMORY</div>
+          <div data-hf-id="hf-z2vc" class="rule"></div>
+          <div data-hf-id="hf-zji9" class="scene-title">让结果留下，自己继续工作</div>
+          <div data-hf-id="hf-esgz" class="scene-subtitle">反馈让电路记住过去；时钟、字节、地址和累加器让机器开始自动执行。</div>
+          <div data-hf-id="hf-duwc" class="chapter-grid four">
+            <div data-hf-id="hf-arqg" class="chapter-card"><span data-hf-id="hf-stnx" class="number">07 / FEEDBACK</span><strong data-hf-id="hf-zfla">反馈与一位记忆</strong><small data-hf-id="hf-3fkk">SET · RESET · D 锁存器</small></div>
+            <div data-hf-id="hf-oeo7" class="chapter-card green"><span data-hf-id="hf-ct61" class="number">08 / CLOCK</span><strong data-hf-id="hf-jmt0">时钟与边沿触发器</strong><small data-hf-id="hf-e8ym">上升沿保存一个字节</small></div>
+            <div data-hf-id="hf-7zl9" class="chapter-card"><span data-hf-id="hf-p1cg" class="number">09 / RAM</span><strong data-hf-id="hf-poss">字节、地址与存储器</strong><small data-hf-id="hf-ovxy">16 × 8 随机访问</small></div>
+            <div data-hf-id="hf-qdr9" class="chapter-card active"><span data-hf-id="hf-24ip" class="number">10 / AUTO</span><strong data-hf-id="hf-2nme">自动操作与累加器</strong><small data-hf-id="hf-uio6">控制脉冲交替工作</small></div>
+          </div>
+          <div data-hf-id="hf-g7eg" class="memory-panel"><div data-hf-id="hf-p8iu" class="memory-grid"><div data-hf-id="hf-digu" class="memory-cell lit">0A</div><div data-hf-id="hf-aj3n" class="memory-cell">14</div><div data-hf-id="hf-45l3" class="memory-cell lit">1E</div><div data-hf-id="hf-867q" class="memory-cell">00</div><div data-hf-id="hf-pbaf" class="memory-cell">2A</div><div data-hf-id="hf-1z32" class="memory-cell">C5</div><div data-hf-id="hf-6boy" class="memory-cell">FF</div><div data-hf-id="hf-eydg" class="memory-cell">3C</div></div><div data-hf-id="hf-znqi" class="clock-box"><strong data-hf-id="hf-u11j">CLOCK ↑</strong><small data-hf-id="hf-i2kp">每一拍只让规定的部件行动</small></div></div>
+        </div>
+        <div data-hf-id="hf-n58d" class="corner"><span data-hf-id="hf-mo1a">FEEDBACK</span><span data-hf-id="hf-00e2">STORAGE · CONTROL</span></div>
+        <div data-hf-id="hf-1e8g" class="scene-mark">PROJECT INTRO / 04</div>
+      </div>
+
+      <div data-hf-id="hf-98ru" id="scene-bus" class="scene clip chapter-scene" data-start="21.95" data-duration="6.65" data-track-index="5" data-layout-allow-overlap="">
+        <div data-hf-id="hf-rdj8" class="scene-inner">
+          <div data-hf-id="hf-1kjf" class="eyebrow">11 — 13 · COMPONENTS SHARE A PATH</div>
+          <div data-hf-id="hf-waq5" class="rule"></div>
+          <div data-hf-id="hf-vink" class="scene-title">把运算、寄存器和控制信号连起来</div>
+          <div data-hf-id="hf-75zj" class="scene-subtitle">ALU 选择运算，寄存器保存字节，总线传送数据，译码器决定每一个时钟沿发生什么。</div>
+          <div data-hf-id="hf-zxq9" class="chapter-grid">
+            <div data-hf-id="hf-qs2a" class="chapter-card active"><span data-hf-id="hf-bvr9" class="number">11 / ALU</span><strong data-hf-id="hf-ya70">算术逻辑单元</strong><small data-hf-id="hf-ru15">八种运算 · 三个标志</small></div>
+            <div data-hf-id="hf-o0d6" class="chapter-card green"><span data-hf-id="hf-rcwa" class="number">12 / BUS</span><strong data-hf-id="hf-vkwe">寄存器与总线</strong><small data-hf-id="hf-hsa0">七个寄存器共享八根线</small></div>
+            <div data-hf-id="hf-8dwa" class="chapter-card"><span data-hf-id="hf-4bxy" class="number">13 / CONTROL</span><strong data-hf-id="hf-pb0p">CPU 控制信号</strong><small data-hf-id="hf-qh4w">取指 · 译码 · 执行</small></div>
+          </div>
+          <div data-hf-id="hf-jmrv" class="bus-panel"><div data-hf-id="hf-vfud" class="bus-row"><span data-hf-id="hf-82vn">DATA BUS</span><div data-hf-id="hf-dlsu" class="wires"><i data-hf-id="hf-p2sm" class="wire hot"></i><i data-hf-id="hf-i8kq" class="wire hot"></i><i data-hf-id="hf-y9d7" class="wire"></i><i data-hf-id="hf-imvr" class="wire hot"></i><i data-hf-id="hf-ctzf" class="wire"></i><i data-hf-id="hf-cfoe" class="wire"></i><i data-hf-id="hf-n35w" class="wire hot"></i><i data-hf-id="hf-c1dd" class="wire"></i></div><b data-hf-id="hf-ijtc">8 BIT</b></div><div data-hf-id="hf-u3hl" class="bus-row"><span data-hf-id="hf-3qcx">ADDRESS BUS</span><div data-hf-id="hf-r7uq" class="wires"><i data-hf-id="hf-nhgx" class="wire hot"></i><i data-hf-id="hf-bn2c" class="wire"></i><i data-hf-id="hf-nvry" class="wire hot"></i><i data-hf-id="hf-b8rb" class="wire"></i><i data-hf-id="hf-oa2z" class="wire hot"></i><i data-hf-id="hf-auga" class="wire"></i><i data-hf-id="hf-ooe0" class="wire hot"></i><i data-hf-id="hf-ag59" class="wire"></i></div><b data-hf-id="hf-yb1h">16 BIT</b></div></div>
+        </div>
+        <div data-hf-id="hf-tzco" class="corner"><span data-hf-id="hf-lmdf">ALU</span><span data-hf-id="hf-po3j">REGISTERS · BUSSES · CONTROL</span></div>
+        <div data-hf-id="hf-0zxf" class="scene-mark">PROJECT INTRO / 05</div>
+      </div>
+
+      
+
+      
+      
+      
+      
+      
+    </div>
+
+    <script>
+      window.__timelines = window.__timelines || {};
+      const tl = gsap.timeline({ paused: true });
+
+      // Hero: physical signal → project premise.
+      tl.from("#scene-hero .eyebrow", { y: 24, opacity: 0, duration: .5, ease: "power3.out" }, .18);
+      tl.from("#scene-hero .rule", { scaleX: 0, opacity: 0, duration: .42, ease: "expo.out" }, .34);
+      tl.from("#scene-hero .hero-title", { y: 46, opacity: 0, duration: .72, ease: "back.out(1.25)" }, .55);
+      tl.from("#scene-hero .scene-subtitle", { y: 28, opacity: 0, duration: .5, ease: "sine.out" }, 1.12);
+      tl.from("#hero-lamp-a", { scale: .55, opacity: 0, duration: .4, ease: "back.out(1.6)" }, 1.48);
+      tl.from("#hero-lamp-b", { scale: .55, opacity: 0, duration: .4, ease: "back.out(1.6)" }, 1.65);
+      tl.from("#hero-pulse", { x: -520, opacity: 0, duration: .96, ease: "power2.inOut" }, 1.72);
+      tl.from("#scene-hero .hero-bits", { y: 26, opacity: 0, duration: .5, ease: "expo.out" }, 2.55);
+      tl.from("#scene-hero .corner span", { x: 24, opacity: 0, duration: .34, stagger: .12, ease: "power2.out" }, .7);
+      tl.from("#scene-hero .scene-mark", { y: 18, opacity: 0, duration: .34, ease: "sine.out" }, 2.92);
+
+      // Chapters 01–03.
+      tl.from("#scene-signal .eyebrow", { x: -34, opacity: 0, duration: .45, ease: "power3.out" }, 4.66);
+      tl.from("#scene-signal .rule", { scaleX: 0, opacity: 0, duration: .38, ease: "expo.out" }, 4.84);
+      tl.from("#scene-signal .scene-title", { y: 36, opacity: 0, duration: .56, ease: "back.out(1.2)" }, 5.02);
+      tl.from("#scene-signal .scene-subtitle", { y: 22, opacity: 0, duration: .42, ease: "sine.out" }, 5.42);
+      tl.from("#scene-signal .chapter-card", { y: 32, opacity: 0, duration: .44, stagger: .15, ease: "power2.out" }, 5.72);
+      tl.from("#scene-signal .flow-strip", { scaleX: 0, transformOrigin: "left center", opacity: 0, duration: .55, ease: "expo.out" }, 6.45);
+      tl.from("#scene-signal .corner span", { x: 24, opacity: 0, duration: .34, stagger: .12, ease: "power2.out" }, 4.82);
+      tl.from("#scene-signal .scene-mark", { y: 18, opacity: 0, duration: .34, ease: "sine.out" }, 8.4);
+
+      // Chapters 04–06.
+      tl.from("#scene-logic .eyebrow", { x: -34, opacity: 0, duration: .45, ease: "power3.out" }, 10.1);
+      tl.from("#scene-logic .rule", { scaleX: 0, opacity: 0, duration: .38, ease: "expo.out" }, 10.28);
+      tl.from("#scene-logic .scene-title", { y: 36, opacity: 0, duration: .56, ease: "back.out(1.2)" }, 10.46);
+      tl.from("#scene-logic .scene-subtitle", { y: 22, opacity: 0, duration: .42, ease: "sine.out" }, 10.86);
+      tl.from("#scene-logic .chapter-card", { y: 32, opacity: 0, duration: .44, stagger: .15, ease: "power2.out" }, 11.18);
+      tl.from("#scene-logic .bit-toggle", { x: -30, opacity: 0, duration: .4, stagger: .13, ease: "back.out(1.4)" }, 12.02);
+      tl.from("#scene-logic .gate-symbol", { scale: .7, opacity: 0, duration: .5, ease: "power2.out" }, 12.2);
+      tl.from("#scene-logic .result-lamp", { x: 34, opacity: 0, duration: .42, ease: "sine.out" }, 12.42);
+      tl.from("#scene-logic .corner span", { x: 24, opacity: 0, duration: .34, stagger: .12, ease: "power2.out" }, 10.24);
+      tl.from("#scene-logic .scene-mark", { y: 18, opacity: 0, duration: .34, ease: "sine.out" }, 13.86);
+
+      // Chapters 07–10.
+      tl.from("#scene-memory .eyebrow", { x: -34, opacity: 0, duration: .45, ease: "power3.out" }, 15.68);
+      tl.from("#scene-memory .rule", { scaleX: 0, opacity: 0, duration: .38, ease: "expo.out" }, 15.86);
+      tl.from("#scene-memory .scene-title", { y: 36, opacity: 0, duration: .56, ease: "back.out(1.2)" }, 16.04);
+      tl.from("#scene-memory .scene-subtitle", { y: 22, opacity: 0, duration: .42, ease: "sine.out" }, 16.44);
+      tl.from("#scene-memory .chapter-card", { y: 32, opacity: 0, duration: .4, stagger: .13, ease: "power2.out" }, 16.76);
+      tl.from("#scene-memory .memory-grid", { x: -42, opacity: 0, duration: .54, ease: "power2.out" }, 17.5);
+      tl.from("#scene-memory .memory-cell", { scale: .7, opacity: 0, duration: .3, stagger: .08, ease: "back.out(1.4)" }, 17.78);
+      tl.from("#scene-memory .clock-box", { x: 42, opacity: 0, duration: .5, ease: "sine.out" }, 17.65);
+      tl.from("#scene-memory .corner span", { x: 24, opacity: 0, duration: .34, stagger: .12, ease: "power2.out" }, 15.8);
+      tl.from("#scene-memory .scene-mark", { y: 18, opacity: 0, duration: .34, ease: "sine.out" }, 20.72);
+
+      // Chapters 11–13.
+      tl.from("#scene-bus .eyebrow", { x: -34, opacity: 0, duration: .45, ease: "power3.out" }, 22.2);
+      tl.from("#scene-bus .rule", { scaleX: 0, opacity: 0, duration: .38, ease: "expo.out" }, 22.38);
+      tl.from("#scene-bus .scene-title", { y: 36, opacity: 0, duration: .56, ease: "back.out(1.2)" }, 22.56);
+      tl.from("#scene-bus .scene-subtitle", { y: 22, opacity: 0, duration: .42, ease: "sine.out" }, 22.96);
+      tl.from("#scene-bus .chapter-card", { y: 32, opacity: 0, duration: .44, stagger: .15, ease: "power2.out" }, 23.28);
+      tl.from("#scene-bus .bus-row", { x: -45, opacity: 0, duration: .5, stagger: .2, ease: "expo.out" }, 24.0);
+      tl.from("#scene-bus .wire", { scaleX: 0, transformOrigin: "left center", duration: .35, stagger: .06, ease: "power2.out" }, 24.34);
+      tl.from("#scene-bus .corner span", { x: 24, opacity: 0, duration: .34, stagger: .12, ease: "power2.out" }, 22.34);
+      tl.from("#scene-bus .scene-mark", { y: 18, opacity: 0, duration: .34, ease: "sine.out" }, 26.7);
+
+      // Chapter 14 and the payoff.
+      tl.from("#scene-build .eyebrow", { x: -34, opacity: 0, duration: .45, ease: "power3.out" }, 28.72);
+      tl.from("#scene-build .rule", { scaleX: 0, opacity: 0, duration: .38, ease: "expo.out" }, 28.9);
+      tl.from("#scene-build .scene-title", { y: 36, opacity: 0, duration: .56, ease: "back.out(1.2)" }, 29.08);
+      tl.from("#scene-build .scene-subtitle", { y: 22, opacity: 0, duration: .42, ease: "sine.out" }, 29.48);
+      tl.from("#scene-build .cpu-chassis", { y: 44, opacity: 0, duration: .65, ease: "power2.out" }, 29.8);
+      tl.from("#scene-build .cpu-module", { y: 26, opacity: 0, duration: .4, stagger: .13, ease: "back.out(1.35)" }, 30.25);
+      tl.from("#scene-build .final-line", { x: -38, opacity: 0, duration: .55, ease: "expo.out" }, 31.04);
+      tl.from("#scene-build .final-copy", { y: 22, opacity: 0, duration: .45, ease: "sine.out" }, 31.5);
+      tl.from("#scene-build .corner span", { x: 24, opacity: 0, duration: .34, stagger: .12, ease: "power2.out" }, 28.92);
+      tl.from("#scene-build .scene-mark", { y: 18, opacity: 0, duration: .34, ease: "sine.out" }, 34.2);
+      tl.to("#scene-build .final-line", { textShadow: "0 0 32px rgba(214,161,73,.65)", duration: .45, ease: "power1.inOut" }, 34.72);
+      tl.to("#scene-build .final-copy", { opacity: 0, duration: .6, ease: "sine.in" }, 35.76);
+      tl.to("#scene-build .final-line", { opacity: 0, duration: .7, ease: "power2.in" }, 35.76);
+
+      // Scanline wipes are the only exits between scenes; final scene may fade.
+      tl.fromTo("#transition-1", { x: "-100%" }, { x: "520%", duration: .56, ease: "power4.inOut" }, 4.02);
+      tl.fromTo("#transition-2", { x: "-100%" }, { x: "520%", duration: .56, ease: "power4.inOut" }, 9.48);
+      tl.fromTo("#transition-3", { x: "-100%" }, { x: "520%", duration: .56, ease: "power4.inOut" }, 15.08);
+      tl.fromTo("#transition-4", { x: "-100%" }, { x: "520%", duration: .56, ease: "power4.inOut" }, 21.6);
+      tl.fromTo("#transition-5", { x: "-100%" }, { x: "520%", duration: .56, ease: "power4.inOut" }, 28.13);
+      window.__timelines["main"] = tl;
+    </script>
+  </body>
+</html>
